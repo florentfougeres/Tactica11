@@ -163,9 +163,27 @@ const POSITION_OF: Record<NonNullable<OfbSquadRow["position"]>, PlayerPosition> 
   FW: "BU",
 };
 
-export function toImportedPlayer(r: OfbSquadRow): ImportedPlayer {
+// Lower-case particles kept with the surname ("de Lange", "van der Sar").
+const PARTICLES = new Set([
+  "de", "van", "der", "den", "la", "las", "los", "da", "das", "del", "della", "di",
+  "do", "dos", "du", "des", "el", "le", "ter", "ten", "von", "y", "'t",
+]);
+const SUFFIX = /^(jr\.?|júnior|junior|neto|filho|sobrinho|ii|iii)$/i;
+
+/** Surname as shown on a shirt: "Kylian Mbappé" → "Mbappé", "Frenkie de Jong" →
+ *  "de Jong", "Gabriel Veron Jr." → "Veron Jr."; one-word names stay whole. */
+export function shortName(full: string): string {
+  const words = full.replace(/\s*\([^)]*\)/g, "").trim().split(/\s+/);
+  let i = words.length - 1;
+  if (i > 0 && SUFFIX.test(words[i])) i--;
+  // never eat the first word: "Ben White" is White, not "Ben White"
+  while (i > 1 && PARTICLES.has(words[i - 1].toLowerCase())) i--;
+  return words.slice(Math.max(i, 0)).join(" ");
+}
+
+export function toImportedPlayer(r: OfbSquadRow, short = false): ImportedPlayer {
   return {
-    name: r.player,
+    name: short ? shortName(r.player) : r.player,
     ...(r.number != null ? { number: r.number } : {}),
     ...(r.position ? { position: POSITION_OF[r.position] } : {}),
     ...(r.nationality ? { attributes: { Nationalité: r.nationality } } : {}),

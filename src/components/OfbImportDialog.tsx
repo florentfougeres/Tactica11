@@ -8,6 +8,7 @@ import {
   loadSquads,
   matches,
   rowKey,
+  shortName,
   toImportedPlayer,
   type OfbClub,
   type OfbSeason,
@@ -47,9 +48,11 @@ export default function OfbImportDialog({ existingNames, onClose, onImport }: Pr
   const [query, setQuery] = useState("");
   const [club, setClub] = useState<OfbClub | null>(null);
   const [picked, setPicked] = useState<Map<string, OfbSquadRow>>(new Map());
+  const [short, setShort] = useState(true); // "Mbappé" rather than "Kylian Mbappé"
 
   const existing = useMemo(() => new Set(existingNames.map(fold)), [existingNames]);
-  const inRoster = (r: OfbSquadRow) => existing.has(fold(r.player));
+  const nameOf = (r: OfbSquadRow) => (short ? shortName(r.player) : r.player);
+  const inRoster = (r: OfbSquadRow) => existing.has(fold(nameOf(r)));
 
   const fail = () =>
     setError("Impossible de charger les données OpenFootballBase. Vérifie ta connexion.");
@@ -121,7 +124,7 @@ export default function OfbImportDialog({ existingNames, onClose, onImport }: Pr
 
   function confirm() {
     if (picked.size === 0) return;
-    onImport([...picked.values()].map(toImportedPlayer));
+    onImport([...picked.values()].map((r) => toImportedPlayer(r, short)));
     onClose();
   }
 
@@ -140,9 +143,14 @@ export default function OfbImportDialog({ existingNames, onClose, onImport }: Pr
         <input type="checkbox" checked={picked.has(rowKey(r))} onChange={() => toggle(r)} />
         <span className="modal__num">{r.number ?? "–"}</span>
         <span className="ofb__name">
-          {r.player}
+          {nameOf(r)}
           <small>
-            {[withClub ? r.club : null, r.position ? LINE[r.position] : null, r.nationality]
+            {[
+              nameOf(r) !== r.player ? r.player : null,
+              withClub ? r.club : null,
+              r.position ? LINE[r.position] : null,
+              r.nationality,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </small>
@@ -287,6 +295,11 @@ export default function OfbImportDialog({ existingNames, onClose, onImport }: Pr
               )}
             </>
           )}
+
+          <label className="modal__check">
+            <input type="checkbox" checked={short} onChange={(e) => setShort(e.target.checked)} />
+            Nom de famille uniquement (« Mbappé » plutôt que « Kylian Mbappé »)
+          </label>
 
           <p className="modal__hint ofb__credit">
             Effectifs issus de Wikipedia via{" "}

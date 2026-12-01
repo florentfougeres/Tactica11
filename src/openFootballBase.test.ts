@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByClub, matches, toImportedPlayer } from "./openFootballBase";
+import { groupByClub, matches, shortName, toImportedPlayer } from "./openFootballBase";
 
 describe("OpenFootballBase", () => {
   const rows = [
@@ -25,6 +25,19 @@ describe("OpenFootballBase", () => {
     expect(matches("Anything", "  ")).toBe(false);
   });
 
+  it("shortens a full name to the surname", () => {
+    expect(shortName("Kylian Mbappé")).toBe("Mbappé");
+    expect(shortName("Pierre-Emile Højbjerg")).toBe("Højbjerg");
+    expect(shortName("Frenkie de Jong")).toBe("de Jong");
+    expect(shortName("Kevin De Bruyne")).toBe("De Bruyne");
+    expect(shortName("Edwin van der Sar")).toBe("van der Sar");
+    expect(shortName("Ben White")).toBe("White");
+    expect(shortName("Gabriel Veron Jr.")).toBe("Veron Jr.");
+    expect(shortName("Vinícius Júnior")).toBe("Vinícius Júnior");
+    expect(shortName("Vitinha")).toBe("Vitinha");
+    expect(shortName("John Smith (footballer)")).toBe("Smith");
+  });
+
   it("maps a squad row to a roster player", () => {
     const [a] = groupByClub(rows);
     expect(toImportedPlayer(a.players[1])).toEqual({
@@ -34,5 +47,6 @@ describe("OpenFootballBase", () => {
       attributes: { Nationalité: "France" },
     });
     expect(toImportedPlayer(a.players[0])).toEqual({ name: "Jean Dupont", number: 1, position: "G" });
+    expect(toImportedPlayer(a.players[0], true).name).toBe("Dupont");
   });
 });

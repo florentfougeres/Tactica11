@@ -28,8 +28,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  /* The rest of the modal takes ~380px; keep the actions inside its 90vh. */
-  max-height: max(160px, calc(90vh - 400px));
+  /* The rest of the modal takes ~410px; keep the actions inside its 90vh. */
+  max-height: max(160px, calc(90vh - 430px));
   overflow-y: auto;
 }
 .modal__preview .ofb__list {
