@@ -98,7 +98,7 @@ export function usePlayerRoster(
 
       const newPlayers = players.map((pl): Player => {
         let attributes: Record<string, string | number> | undefined;
-        let position: PlayerPosition | undefined;
+        let position: PlayerPosition | undefined = pl.position;
         if (pl.attributes) {
           attributes = {};
           for (const [label, value] of Object.entries(pl.attributes)) {

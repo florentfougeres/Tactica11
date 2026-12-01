@@ -33,6 +33,7 @@ interface Props {
   onRenameColumn: (attrId: string, name: string) => void;
   onRemoveColumn: (attrId: string) => void;
   onImportCsv: () => void;
+  onImportOfb: () => void;
 }
 
 type Mode = "table" | "cards";
@@ -63,6 +64,7 @@ export default function RosterView({
   onRenameColumn,
   onRemoveColumn,
   onImportCsv,
+  onImportOfb,
 }: Props) {
   const [mode, setModeState] = useState<Mode>(loadMode);
   const [query, setQuery] = useState("");
@@ -162,6 +164,9 @@ export default function RosterView({
           <button type="button" className="btn" onClick={onImportCsv}>
             Importer un CSV
           </button>
+          <button type="button" className="btn" onClick={onImportOfb}>
+            Charger un club
+          </button>
           <button type="button" className="btn btn--primary" onClick={() => add()}>
             Ajouter un joueur
           </button>
@@ -190,13 +195,16 @@ export default function RosterView({
           {players.length === 0 ? (
             <div className="roster-empty">
               <strong>Ton effectif est vide</strong>
-              <p>Ajoute tes joueurs un par un, ou importe une liste depuis un fichier CSV (Excel, Google Sheets).</p>
+              <p>Ajoute tes joueurs un par un, importe une liste depuis un fichier CSV (Excel, Google Sheets), ou charge l'effectif d'un club professionnel.</p>
               <div>
                 <button type="button" className="btn btn--primary" onClick={() => add()}>
                   Ajouter un joueur
                 </button>{" "}
                 <button type="button" className="btn" onClick={onImportCsv}>
                   Importer un CSV
+                </button>{" "}
+                <button type="button" className="btn" onClick={onImportOfb}>
+                  Charger un club
                 </button>
               </div>
             </div>

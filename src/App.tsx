@@ -22,6 +22,7 @@ import FmSelect from "./components/FmSelect";
 import { FORMATIONS } from "./formations";
 import type { ShareItem } from "./components/ShareMenu";
 import CsvImportDialog from "./components/CsvImportDialog";
+import OfbImportDialog from "./components/OfbImportDialog";
 import ProjectImportDialog from "./components/ProjectImportDialog";
 import RosterView from "./components/roster/RosterView";
 import ViewTabs, { type View } from "./components/ViewTabs";
@@ -80,6 +81,7 @@ export default function App() {
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [benchDragging, setBenchDragging] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
+  const [ofbOpen, setOfbOpen] = useState(false);
   // Project read from "Ouvrir…", waiting for the user to choose what to do with it.
   const [projectToImport, setProjectToImport] = useState<Project | null>(null);
   const { onboardOpen, openOnboarding, closeOnboarding } = useOnboarding();
@@ -587,6 +589,7 @@ export default function App() {
             onRenameColumn={renameColumn}
             onRemoveColumn={removeColumn}
             onImportCsv={() => setCsvOpen(true)}
+            onImportOfb={() => setOfbOpen(true)}
           />
         ) : view === "sequence" ? (
           <SequenceView
@@ -696,6 +699,14 @@ export default function App() {
       {csvOpen && (
         <CsvImportDialog
           onClose={() => setCsvOpen(false)}
+          onImport={addPlayers}
+        />
+      )}
+
+      {ofbOpen && (
+        <OfbImportDialog
+          existingNames={project.players.map((p) => p.name)}
+          onClose={() => setOfbOpen(false)}
           onImport={addPlayers}
         />
       )}

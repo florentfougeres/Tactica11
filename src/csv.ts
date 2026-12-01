@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import type { AttrType } from "./types";
+import type { AttrType, PlayerPosition } from "./types";
 
 // Parse CSV text into rows of string cells. Papa auto-detects the delimiter
 // (comma, semicolon, tab…) and handles quoted fields. Fully empty rows are
@@ -14,6 +14,7 @@ export function parseCsv(text: string): string[][] {
 export interface ImportedPlayer {
   name: string;
   number?: number;
+  position?: PlayerPosition;
   // Extra column values beyond name/number, keyed by column label (header
   // text, or "Colonne N" when there's no header) — resolved to attribute
   // columns by the caller.
