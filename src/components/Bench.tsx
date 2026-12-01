@@ -215,7 +215,8 @@ function BenchItem({
       <button
         className="bench__remove"
         onClick={() => onRemove(player.id)}
-        aria-label="Retirer"
+        aria-label={`Supprimer ${player.name} de l'effectif`}
+        title="Supprimer de l'effectif"
       >
         <Icon name="close" size={14} />
       </button>

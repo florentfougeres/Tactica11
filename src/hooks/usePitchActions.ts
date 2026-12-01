@@ -227,24 +227,28 @@ export function usePitchActions({
     const pct = pointToPitchPct(point);
     if (!pct) return;
 
-    setLineup((l) => {
-      const dist = (s: (typeof l.slots)[number]) => {
-        const pos = s.positions[phase];
-        return (pos.x - pct.x) ** 2 + (pos.y - pct.y) ** 2;
-      };
-      const target = l.slots.reduce((a, b) => (dist(a) < dist(b) ? a : b));
-      return {
-        ...l,
-        slots: l.slots.map((s) => {
-          if (s.id !== target.id) return s;
-          if (!s.starterId) return { ...s, starterId: playerId };
-          if (!s.subId) return { ...s, subId: playerId };
-          return { ...s, starterId: playerId }; // replace starter
-        }),
-      };
-    });
+    const dist = (s: (typeof lineup.slots)[number]) => {
+      const pos = s.positions[phase];
+      return (pos.x - pct.x) ** 2 + (pos.y - pct.y) ** 2;
+    };
+    const target = lineup.slots.reduce((a, b) => (dist(a) < dist(b) ? a : b));
+    placePlayer(target.id, playerId);
     setSelectedSlot(null);
   };
+
+  // Put a bench player in a slot — the drop above, or the slot popover's
+  // "Vivier" picker (the keyboard / no-drag path).
+  // Cascade: empty starter → empty sub → otherwise replace the starter.
+  const placePlayer = (slotId: string, playerId: string) =>
+    setLineup((l) => ({
+      ...l,
+      slots: l.slots.map((s) => {
+        if (s.id !== slotId) return s;
+        if (!s.starterId) return { ...s, starterId: playerId };
+        if (!s.subId) return { ...s, subId: playerId };
+        return { ...s, starterId: playerId }; // replace starter
+      }),
+    }));
 
   // --- slot management (popover) ---
   const removeStarter = (slotId: string) =>
@@ -288,6 +292,7 @@ export function usePitchActions({
     setOpponentColor2,
     handlePlayerDrop,
     handleBenchDrop,
+    placePlayer,
     removeStarter,
     removeSub,
     swapStarterSub,

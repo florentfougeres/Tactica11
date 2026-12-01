@@ -37,7 +37,8 @@ export const TOOL_HINT: Record<SeqTool, string> = {
   camera: "Glisser pour déplacer le cadrage de l'étape · zoom avec le curseur « Zoom » de l'onglet Étape",
 };
 
-const toolTitle = (t: SeqTool) => `${TOOL_LABEL[t]}${TOOL_KEY[t] ? ` (${TOOL_KEY[t]})` : ""} : ${TOOL_HINT[t]}`;
+// Name + shortcut; the full how-to shows under the pitch for the active tool.
+const toolTitle = (t: SeqTool) => `${TOOL_LABEL[t]}${TOOL_KEY[t] ? ` (${TOOL_KEY[t]})` : ""}`;
 
 const GRID_ICON = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
@@ -93,6 +94,8 @@ export default function SeqTopTools(p: TopToolsProps) {
       className={`${inMenu ? "seq-menu__item" : "seq-tool"} seq-tool--${t} ${p.tool === t ? "is-active" : ""}`}
       onClick={() => p.onTool(t)}
       title={toolTitle(t)}
+      aria-label={TOOL_LABEL[t]}
+      aria-keyshortcuts={TOOL_KEY[t]}
       aria-pressed={p.tool === t}
     >
       <ToolIcon tool={t} />

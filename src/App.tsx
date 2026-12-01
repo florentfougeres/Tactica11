@@ -28,6 +28,7 @@ import RosterView from "./components/roster/RosterView";
 import ViewTabs, { type View } from "./components/ViewTabs";
 import PhaseToggle from "./components/PhaseToggle";
 import Onboarding from "./components/Onboarding";
+import ViewTip from "./components/ViewTip";
 import ZonePresets from "./components/ZonePresets";
 import { presetsFor, presetRadii } from "./zonePresets";
 import { exportPitchPng } from "./exportImage";
@@ -52,6 +53,7 @@ import SequenceView from "./components/sequence/SequenceView";
 import { useSequenceActions } from "./hooks/useSequenceActions";
 import Switch from "./components/Switch";
 import Icon from "./components/Icon";
+import { useToast } from "./hooks/useToast";
 
 // French phase labels, used to suffix exported PNG filenames.
 const PHASE_LABEL: Record<Phase, string> = {
@@ -61,6 +63,7 @@ const PHASE_LABEL: Record<Phase, string> = {
 };
 
 export default function App() {
+  const toast = useToast();
   const initialLib = useMemo(() => loadLibrary(), []);
   const {
     projects,
@@ -286,6 +289,7 @@ export default function App() {
     setOpponentColor2,
     handlePlayerDrop,
     handleBenchDrop,
+    placePlayer,
     removeStarter,
     removeSub,
     swapStarterSub,
@@ -362,7 +366,7 @@ export default function App() {
     try {
       await exportPitchPng(pitchEl, lineup.name, PHASE_LABEL[phase]);
     } catch {
-      alert("Échec de l'export en image.");
+      toast({ message: "Échec de l'export en image.", tone: "error" });
     }
   };
 
@@ -375,7 +379,7 @@ export default function App() {
     try {
       await exportPitchPng(el, `${lineup.name} ${current.name}`, SP_STATE_LABEL[spState]);
     } catch {
-      alert("Échec de l'export en image.");
+      toast({ message: "Échec de l'export en image.", tone: "error" });
     }
   };
   // Séquence hands its own items (image of the instant shown, video) up here.
@@ -640,7 +644,10 @@ export default function App() {
                 rosterSize={project.players.length}
                 onRename={renamePlayer}
                 onSetNumber={setPlayerNumber}
-                onRemove={removePlayer}
+                onRemove={(id) => {
+                  const name = playerById(id)?.name ?? "Joueur";
+                  toast({ message: `${name} supprimé de l'effectif.`, action: { label: "Annuler", run: removePlayer(id) } });
+                }}
                 onDropToPitch={handleBenchDrop}
                 onDragStateChange={setBenchDragging}
                 canDrag
@@ -680,6 +687,8 @@ export default function App() {
               onSetNumber={setPlayerNumber}
               onRenamePlayer={renamePlayer}
               onCreatePlayer={handleCreatePlayerInSlot}
+              benchPlayers={benchPlayers}
+              onPlacePlayer={placePlayer}
               onInfluence={setInfluenceManual}
               blend={blend}
               scrubbing={scrubbing}
@@ -722,6 +731,7 @@ export default function App() {
       )}
 
       {onboardOpen && <Onboarding onClose={closeOnboarding} />}
+      {!onboardOpen && !presenting && !studioOpen && <ViewTip key={view} view={view} />}
 
       {studioOpen && (
         <StudioView

@@ -224,7 +224,7 @@
   color: var(--text);
 }
 .roster-table__arrow {
-  font-size: 8px;
+  display: inline-grid;
   color: var(--accent);
 }
 .roster-table__num {

@@ -13,6 +13,10 @@
   position: relative;
   z-index: 20;
 }
+.brand__name {
+  margin: 0;
+  font: inherit;
+}
 .brand {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import Modal from "./Modal";
 import {
   parseCsv,
   rowsToPlayers,
@@ -92,127 +93,120 @@ export default function CsvImportDialog({ onClose, onImport }: Props) {
   }
 
   return (
-    <div className="modal-backdrop" onPointerDown={onClose}>
-      <div
-        className="modal glass"
-        role="dialog"
-        aria-label="Importer des joueurs"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <header className="modal__header">
-          <h2>Importer des joueurs (CSV)</h2>
-          <button className="modal__close" onClick={onClose} aria-label="Fermer">
-            <Icon name="close" />
+    <Modal label="Importer des joueurs" onClose={onClose}>
+      <header className="modal__header">
+        <h2>Importer des joueurs (CSV)</h2>
+        <button className="modal__close" onClick={onClose} aria-label="Fermer">
+          <Icon name="close" />
+        </button>
+      </header>
+
+      {!rows ? (
+        <div className="modal__body">
+          <p className="modal__hint">
+            Choisis un fichier <code>.csv</code> (export Excel, Google Sheets…)
+            ou colle directement une liste ci-dessous.
+          </p>
+          <button
+            className="btn btn--primary"
+            onClick={() => fileRef.current?.click()}
+          >
+            Choisir un fichier…
           </button>
-        </header>
-
-        {!rows ? (
-          <div className="modal__body">
-            <p className="modal__hint">
-              Choisis un fichier <code>.csv</code> (export Excel, Google Sheets…)
-              ou colle directement une liste ci-dessous.
-            </p>
-            <button
-              className="btn btn--primary"
-              onClick={() => fileRef.current?.click()}
-            >
-              Choisir un fichier…
-            </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,text/csv,text/plain"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onFile(f);
+              e.target.value = "";
+            }}
+          />
+          <textarea
+            className="modal__paste"
+            placeholder={"Nom;Numéro\nMbappé;10\nDembélé;7"}
+            onChange={(e) => {
+              const v = e.target.value.trim();
+              if (v) ingest(v);
+            }}
+          />
+          {error && <p className="modal__error">{error}</p>}
+        </div>
+      ) : (
+        <div className="modal__body">
+          <label className="modal__check">
             <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,text/csv,text/plain"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) onFile(f);
-                e.target.value = "";
-              }}
+              type="checkbox"
+              checked={hasHeader}
+              onChange={(e) => setHasHeader(e.target.checked)}
             />
-            <textarea
-              className="modal__paste"
-              placeholder={"Nom;Numéro\nMbappé;10\nDembélé;7"}
-              onChange={(e) => {
-                const v = e.target.value.trim();
-                if (v) ingest(v);
-              }}
-            />
-            {error && <p className="modal__error">{error}</p>}
-          </div>
-        ) : (
-          <div className="modal__body">
-            <label className="modal__check">
-              <input
-                type="checkbox"
-                checked={hasHeader}
-                onChange={(e) => setHasHeader(e.target.checked)}
-              />
-              La première ligne est un en-tête
-            </label>
+            La première ligne est un en-tête
+          </label>
 
-            {colCount > 1 && (
-              <div className="modal__cols">
-                <div className="modal__field">
-                  <span>Colonne du nom</span>
-                  <FmSelect
-                    value={String(nameCol)}
-                    options={colOptions}
-                    onChange={(v) => setNameCol(Number(v))}
-                    ariaLabel="Colonne du nom"
-                  />
-                </div>
-
-                <div className="modal__field">
-                  <span>Numéro (optionnel)</span>
-                  <FmSelect
-                    value={String(numberCol)}
-                    options={[{ value: "-1", label: "Aucun" }, ...colOptions]}
-                    onChange={(v) => setNumberCol(Number(v))}
-                    ariaLabel="Colonne du numéro"
-                  />
-                </div>
+          {colCount > 1 && (
+            <div className="modal__cols">
+              <div className="modal__field">
+                <span>Colonne du nom</span>
+                <FmSelect
+                  value={String(nameCol)}
+                  options={colOptions}
+                  onChange={(v) => setNameCol(Number(v))}
+                  ariaLabel="Colonne du nom"
+                />
               </div>
-            )}
 
-            {extraCols.length > 0 && (
-              <p className="modal__hint">
-                Colonne{extraCols.length > 1 ? "s" : ""} supplémentaire
-                {extraCols.length > 1 ? "s" : ""} ajoutée
-                {extraCols.length > 1 ? "s" : ""} à la base de joueurs :{" "}
-                {extraCols.map((c) => c.label).join(", ")}.
-              </p>
-            )}
-
-            <div className="modal__preview">
-              <span className="modal__preview-title">
-                Aperçu · {players.length} joueur{players.length > 1 ? "s" : ""}
-              </span>
-              <ul>
-                {players.slice(0, 6).map((p, i) => (
-                  <li key={i}>
-                    {p.number != null && (
-                      <span className="modal__num">{p.number}</span>
-                    )}
-                    {p.name}
-                  </li>
-                ))}
-                {players.length > 6 && <li className="modal__more">…</li>}
-              </ul>
+              <div className="modal__field">
+                <span>Numéro (optionnel)</span>
+                <FmSelect
+                  value={String(numberCol)}
+                  options={[{ value: "-1", label: "Aucun" }, ...colOptions]}
+                  onChange={(v) => setNumberCol(Number(v))}
+                  ariaLabel="Colonne du numéro"
+                />
+              </div>
             </div>
+          )}
 
-            {error && <p className="modal__error">{error}</p>}
+          {extraCols.length > 0 && (
+            <p className="modal__hint">
+              Colonne{extraCols.length > 1 ? "s" : ""} supplémentaire
+              {extraCols.length > 1 ? "s" : ""} ajoutée
+              {extraCols.length > 1 ? "s" : ""} à la base de joueurs :{" "}
+              {extraCols.map((c) => c.label).join(", ")}.
+            </p>
+          )}
 
-            <div className="modal__actions">
-              <button className="btn btn--ghost" onClick={() => setRows(null)}>
-                Changer de fichier
-              </button>
-              <button className="btn btn--primary" onClick={confirm}>
-                Importer {players.length} joueur{players.length > 1 ? "s" : ""}
-              </button>
-            </div>
+          <div className="modal__preview">
+            <span className="modal__preview-title">
+              Aperçu · {players.length} joueur{players.length > 1 ? "s" : ""}
+            </span>
+            <ul>
+              {players.slice(0, 6).map((p, i) => (
+                <li key={i}>
+                  {p.number != null && (
+                    <span className="modal__num">{p.number}</span>
+                  )}
+                  {p.name}
+                </li>
+              ))}
+              {players.length > 6 && <li className="modal__more">…</li>}
+            </ul>
           </div>
-        )}
-      </div>
-    </div>
+
+          {error && <p className="modal__error">{error}</p>}
+
+          <div className="modal__actions">
+            <button className="btn btn--ghost" onClick={() => setRows(null)}>
+              Changer de fichier
+            </button>
+            <button className="btn btn--primary" onClick={confirm}>
+              Importer {players.length} joueur{players.length > 1 ? "s" : ""}
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }

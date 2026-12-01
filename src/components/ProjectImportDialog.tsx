@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Modal from "./Modal";
 import type { Lineup, Project } from "../types";
 import type { LineupPick, ProjectImportOptions } from "../storage";
 import Icon from "./Icon";
@@ -99,155 +100,148 @@ export default function ProjectImportDialog({
   };
 
   return (
-    <div className="modal-backdrop" onPointerDown={onClose}>
-      <div
-        className="modal modal--wide glass"
-        role="dialog"
-        aria-label="Ouvrir un projet"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <header className="modal__header">
-          <h2>Ouvrir « {source.name || "Sans nom"} »</h2>
-          <button className="modal__close" onClick={onClose} aria-label="Fermer">
-            <Icon name="close" />
-          </button>
-        </header>
+    <Modal label="Ouvrir un projet" className="modal--wide" onClose={onClose}>
+      <header className="modal__header">
+        <h2>Ouvrir « {source.name || "Sans nom"} »</h2>
+        <button className="modal__close" onClick={onClose} aria-label="Fermer">
+          <Icon name="close" />
+        </button>
+      </header>
 
-        <div className="modal__body">
-          <p className="modal__hint">{summary}</p>
+      <div className="modal__body">
+        <p className="modal__hint">{summary}</p>
 
-          <div className="pimport__modes" role="radiogroup">
-            <label className={`pimport__mode${mode === "new" ? " is-active" : ""}`}>
-              <input
-                type="radio"
-                name="pimport-mode"
-                checked={mode === "new"}
-                onChange={() => setMode("new")}
-              />
-              <span>
-                <strong>Nouveau projet</strong>
-                <small>Ouvre tout le fichier à côté de tes projets.</small>
-              </span>
-            </label>
-            <label className={`pimport__mode${mode === "merge" ? " is-active" : ""}`}>
-              <input
-                type="radio"
-                name="pimport-mode"
-                checked={mode === "merge"}
-                onChange={() => setMode("merge")}
-              />
-              <span>
-                <strong>Ajouter au projet en cours</strong>
-                <small>
-                  Choisis ce que tu récupères dans « {currentProjectName || "Sans nom"} ».
-                </small>
-              </span>
-            </label>
-          </div>
+        <div className="pimport__modes" role="radiogroup">
+          <label className={`pimport__mode${mode === "new" ? " is-active" : ""}`}>
+            <input
+              type="radio"
+              name="pimport-mode"
+              checked={mode === "new"}
+              onChange={() => setMode("new")}
+            />
+            <span>
+              <strong>Nouveau projet</strong>
+              <small>Ouvre tout le fichier à côté de tes projets.</small>
+            </span>
+          </label>
+          <label className={`pimport__mode${mode === "merge" ? " is-active" : ""}`}>
+            <input
+              type="radio"
+              name="pimport-mode"
+              checked={mode === "merge"}
+              onChange={() => setMode("merge")}
+            />
+            <span>
+              <strong>Ajouter au projet en cours</strong>
+              <small>
+                Choisis ce que tu récupères dans « {currentProjectName || "Sans nom"} ».
+              </small>
+            </span>
+          </label>
+        </div>
 
-          {mode === "merge" && (
-            <>
-              <div className="modal__preview pimport__list">
-                <div className="pimport__list-head">
-                  <span className="modal__preview-title">Compos</span>
-                  {source.lineups.length > 1 && (
-                    <button className="pimport__all" onClick={toggleAll}>
-                      {allPicked ? "Tout décocher" : "Tout cocher"}
-                    </button>
-                  )}
-                </div>
-                <ul>
-                  {source.lineups.map((l) => {
-                    const pick = pickOf(l.id);
-                    const sequences = l.sequences ?? [];
-                    return (
-                      <li key={l.id} className="pimport__compo">
-                        <label className="modal__check pimport__compo-name">
-                          <input
-                            type="checkbox"
-                            checked={!!pick}
-                            onChange={() => toggleLineup(l)}
-                          />
-                          <span>{l.name || "Sans nom"}</span>
-                          <small>{l.formation}</small>
-                        </label>
-                        {pick && (l.setPieces.length > 0 || sequences.length > 0) && (
-                          <ul className="pimport__items">
-                            {l.setPieces.map((sp) => (
-                              <li key={sp.id}>
-                                <label className="modal__check">
-                                  <input
-                                    type="checkbox"
-                                    checked={pick.setPieceIds.includes(sp.id)}
-                                    onChange={() =>
-                                      toggleItem(l.id, "setPieceIds", sp.id)
-                                    }
-                                  />
-                                  <span className="pimport__tag">Phase arrêtée</span>
-                                  {sp.name}
-                                </label>
-                              </li>
-                            ))}
-                            {sequences.map((q) => (
-                              <li key={q.id}>
-                                <label className="modal__check">
-                                  <input
-                                    type="checkbox"
-                                    checked={pick.sequenceIds.includes(q.id)}
-                                    onChange={() =>
-                                      toggleItem(l.id, "sequenceIds", q.id)
-                                    }
-                                  />
-                                  <span className="pimport__tag">Séquence</span>
-                                  {q.name}
-                                </label>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+        {mode === "merge" && (
+          <>
+            <div className="modal__preview pimport__list">
+              <div className="pimport__list-head">
+                <span className="modal__preview-title">Compos</span>
+                {source.lineups.length > 1 && (
+                  <button className="pimport__all" onClick={toggleAll}>
+                    {allPicked ? "Tout décocher" : "Tout cocher"}
+                  </button>
+                )}
               </div>
+              <ul>
+                {source.lineups.map((l) => {
+                  const pick = pickOf(l.id);
+                  const sequences = l.sequences ?? [];
+                  return (
+                    <li key={l.id} className="pimport__compo">
+                      <label className="modal__check pimport__compo-name">
+                        <input
+                          type="checkbox"
+                          checked={!!pick}
+                          onChange={() => toggleLineup(l)}
+                        />
+                        <span>{l.name || "Sans nom"}</span>
+                        <small>{l.formation}</small>
+                      </label>
+                      {pick && (l.setPieces.length > 0 || sequences.length > 0) && (
+                        <ul className="pimport__items">
+                          {l.setPieces.map((sp) => (
+                            <li key={sp.id}>
+                              <label className="modal__check">
+                                <input
+                                  type="checkbox"
+                                  checked={pick.setPieceIds.includes(sp.id)}
+                                  onChange={() =>
+                                    toggleItem(l.id, "setPieceIds", sp.id)
+                                  }
+                                />
+                                <span className="pimport__tag">Phase arrêtée</span>
+                                {sp.name}
+                              </label>
+                            </li>
+                          ))}
+                          {sequences.map((q) => (
+                            <li key={q.id}>
+                              <label className="modal__check">
+                                <input
+                                  type="checkbox"
+                                  checked={pick.sequenceIds.includes(q.id)}
+                                  onChange={() =>
+                                    toggleItem(l.id, "sequenceIds", q.id)
+                                  }
+                                />
+                                <span className="pimport__tag">Séquence</span>
+                                {q.name}
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
 
-              <label className="modal__check">
-                <input
-                  type="checkbox"
-                  checked={matchByName}
-                  onChange={(e) => setMatchByName(e.target.checked)}
-                />
-                Réutiliser les joueurs de mon effectif qui portent le même nom
-              </label>
-              <label className="modal__check">
-                <input
-                  type="checkbox"
-                  checked={wholeRoster}
-                  onChange={(e) => setWholeRoster(e.target.checked)}
-                />
-                Importer aussi le reste de l'effectif du fichier
-              </label>
-            </>
-          )}
+            <label className="modal__check">
+              <input
+                type="checkbox"
+                checked={matchByName}
+                onChange={(e) => setMatchByName(e.target.checked)}
+              />
+              Réutiliser les joueurs de mon effectif qui portent le même nom
+            </label>
+            <label className="modal__check">
+              <input
+                type="checkbox"
+                checked={wholeRoster}
+                onChange={(e) => setWholeRoster(e.target.checked)}
+              />
+              Importer aussi le reste de l'effectif du fichier
+            </label>
+          </>
+        )}
 
-          <div className="modal__actions">
-            <button className="btn btn--ghost" onClick={onClose}>
-              Annuler
-            </button>
-            <button
-              className="btn btn--primary"
-              onClick={confirm}
-              disabled={mode === "merge" && picks.length === 0}
-            >
-              {mode === "new"
-                ? "Ouvrir"
-                : picks.length
-                  ? `Ajouter ${plural(picks.length, "compo")}`
-                  : "Choisis une compo"}
-            </button>
-          </div>
+        <div className="modal__actions">
+          <button className="btn btn--ghost" onClick={onClose}>
+            Annuler
+          </button>
+          <button
+            className="btn btn--primary"
+            onClick={confirm}
+            disabled={mode === "merge" && picks.length === 0}
+          >
+            {mode === "new"
+              ? "Ouvrir"
+              : picks.length
+                ? `Ajouter ${plural(picks.length, "compo")}`
+                : "Choisis une compo"}
+          </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

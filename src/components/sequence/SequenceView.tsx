@@ -20,8 +20,9 @@ import { useStageView } from "../../hooks/useStageView";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { clampPct, useStagePointer, type Drag } from "./useStagePointer";
 import RotatePitchButton from "../RotatePitchButton";
-import SeqTopTools, { type SeqTool } from "./SeqTopTools";
+import SeqTopTools, { TOOL_HINT, TOOL_KEY, TOOL_LABEL, type SeqTool } from "./SeqTopTools";
 import type { ShareItem } from "../ShareMenu";
+import { useToast } from "../../hooks/useToast";
 
 interface Props {
   lineup: Lineup;
@@ -126,6 +127,7 @@ function SequenceEditor({
   autoRename: boolean;
   onRenameDone: () => void;
 }) {
+  const toast = useToast();
   // Editing view: the pitch alone fills the frame — title, chapters and
   // captions only appear in the preview / export.
   const L = useMemo(() => frameLayout(seq, false), [seq]);
@@ -382,7 +384,7 @@ function SequenceEditor({
         suffix: step.name || `etape-${stepIndex + 1}`,
       });
     } catch {
-      alert("Échec de l'export en image.");
+      toast({ message: "Échec de l'export en image.", tone: "error" });
     }
   };
 
@@ -527,6 +529,20 @@ function SequenceEditor({
             />
           </div>
         </div>
+
+        {/* What the active tool does, always in view (the toolbar only
+            shows icons when the top bar is tight). */}
+        <p className="seq-hint" aria-live="polite" title={editable ? TOOL_HINT[tool] : undefined}>
+          {editable && (
+            <>
+              <strong>
+                {TOOL_LABEL[tool]}
+                {TOOL_KEY[tool] && <kbd>{TOOL_KEY[tool]}</kbd>}
+              </strong>{" "}
+              {TOOL_HINT[tool]}
+            </>
+          )}
+        </p>
 
         <SequenceTimeline
           steps={seq.steps}

@@ -12,6 +12,7 @@ import {
   uid,
   type ProjectImportOptions,
 } from "../storage";
+import { useToast } from "./useToast";
 
 interface Args {
   projects: Project[];
@@ -39,6 +40,7 @@ export function useProjectActions({
   reset,
   setSelectedSlot,
 }: Args) {
+  const toast = useToast();
   // Fold the actively-edited compo back into its project's lineups (debounced,
   // so a drag burst syncs once); useProjectStore then persists the library.
   useEffect(() => {
@@ -214,7 +216,7 @@ export function useProjectActions({
     try {
       return await readProjectFile(file);
     } catch {
-      alert("Impossible de lire ce fichier projet Tactica11.");
+      toast({ message: "Impossible de lire ce fichier projet Tactica11.", tone: "error" });
       return null;
     }
   };

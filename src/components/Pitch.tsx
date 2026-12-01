@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type {
   InfluenceMode,
@@ -20,6 +20,7 @@ import OpponentToken from "./OpponentToken";
 import HeatmapOverlay from "./HeatmapOverlay";
 import InfluenceHandles from "./InfluenceHandles";
 import Icon from "./Icon";
+import FmSelect from "./FmSelect";
 interface Props {
   slots: Slot[];
   phase: Phase;
@@ -45,6 +46,8 @@ interface Props {
   onSetNumber: (playerId: string, number: number | null) => void;
   onRenamePlayer: (playerId: string, name: string) => void;
   onCreatePlayer: (slotId: string, name: string, number?: number) => void;
+  benchPlayers: Player[]; // available players, offered in the slot popovers
+  onPlacePlayer: (slotId: string, playerId: string) => void;
   onInfluence: (slotId: string, radii: ZoneRadii) => void;
   blend: number; // Défense(0) ↔ Attaque(1) scrub, owned by App
   scrubbing: boolean; // user is dragging the scrub → follow it 1:1
@@ -81,6 +84,8 @@ const Pitch = forwardRef<HTMLDivElement, Props>(function Pitch(
     onSetNumber,
     onRenamePlayer,
     onCreatePlayer,
+    benchPlayers,
+    onPlacePlayer,
     onInfluence,
     blend,
     scrubbing,
@@ -165,6 +170,7 @@ const Pitch = forwardRef<HTMLDivElement, Props>(function Pitch(
       const t = e.target as HTMLElement | null;
       if (
         t?.closest(".slot-pop") ||
+        t?.closest(".fmselect__menu") ||
         t?.closest(".token--filled") ||
         t?.closest(".bench__footer") ||
         t?.closest(".zone-handles")
@@ -173,7 +179,7 @@ const Pitch = forwardRef<HTMLDivElement, Props>(function Pitch(
       onSelect(null);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onSelect(null);
+      if (e.key === "Escape" && !e.defaultPrevented) onSelect(null);
     }
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -293,6 +299,7 @@ const Pitch = forwardRef<HTMLDivElement, Props>(function Pitch(
               selected={selectedSlot === slot.id}
               onSelect={onSelect}
               onMove={onMove}
+              onRemove={onRemoveStarter}
               onPlayerDrop={onPlayerDrop}
               onDragActiveChange={handleDragActive}
               onDragMove={handleDragMove}
@@ -314,6 +321,7 @@ const Pitch = forwardRef<HTMLDivElement, Props>(function Pitch(
             onSwap={onSwap}
             onSetNumber={onSetNumber}
             onRename={onRenamePlayer}
+            bench={<BenchPicker players={benchPlayers} onPick={(id) => onPlacePlayer(selected.id, id)} />}
           />
         )}
 
@@ -326,6 +334,7 @@ const Pitch = forwardRef<HTMLDivElement, Props>(function Pitch(
             orient={orient}
             fieldRef={innerRef}
             onCreate={(name, number) => onCreatePlayer(selected.id, name, number)}
+            bench={<BenchPicker players={benchPlayers} onPick={(id) => onPlacePlayer(selected.id, id)} />}
           />
         )}
 
@@ -365,6 +374,7 @@ function SlotPopover({
   onSwap,
   onSetNumber,
   onRename,
+  bench,
 }: {
   slot: Slot;
   starter: Player;
@@ -378,11 +388,15 @@ function SlotPopover({
   onSwap: (slotId: string) => void;
   onSetNumber: (playerId: string, number: number | null) => void;
   onRename: (playerId: string, name: string) => void;
+  bench: ReactNode;
 }) {
   const [numVal, setNumVal] = useState(
     starter.number != null ? String(starter.number) : "",
   );
   const [nameVal, setNameVal] = useState(starter.name);
+
+  const popRef = useRef<HTMLDivElement>(null);
+  usePopoverFocus(popRef, slot.id, true);
 
   function commitNum() {
     const n = parseInt(numVal.trim(), 10);
@@ -418,7 +432,7 @@ function SlotPopover({
         transform: `translate(-50%, ${below ? "0" : "-100%"})`,
       }}
     >
-      <div className="slot-pop glass" onPointerDown={(e) => e.stopPropagation()}>
+      <div ref={popRef} className="slot-pop glass" onPointerDown={(e) => e.stopPropagation()}>
         <div className="slot-pop__row">
           <span className="slot-pop__tag slot-pop__tag--starter">
             Titulaire
@@ -454,8 +468,9 @@ function SlotPopover({
             className="slot-pop__btn"
             onClick={() => onRemoveStarter(slot.id)}
             title="Renvoyer au vivier"
+            aria-label="Renvoyer le titulaire au vivier"
           >
-            ↩
+            <Icon name="return" size={14} />
           </button>
         </div>
 
@@ -467,18 +482,21 @@ function SlotPopover({
               className="slot-pop__btn"
               onClick={() => onSwap(slot.id)}
               title="Promouvoir titulaire"
+              aria-label="Promouvoir le remplaçant titulaire"
             >
-              ⇅
+              <Icon name="swap" size={14} />
             </button>
             <button
               className="slot-pop__btn"
               onClick={() => onRemoveSub(slot.id)}
               title="Renvoyer au vivier"
+              aria-label="Renvoyer le remplaçant au vivier"
             >
-              ↩
+              <Icon name="return" size={14} />
             </button>
           </div>
         )}
+        {bench}
       </div>
     </div>,
     document.body,
@@ -495,6 +513,7 @@ function EmptySlotPopover({
   orient,
   fieldRef,
   onCreate,
+  bench,
 }: {
   slot: Slot;
   size: { w: number; h: number };
@@ -502,11 +521,14 @@ function EmptySlotPopover({
   orient: Orient;
   fieldRef: React.RefObject<HTMLDivElement | null>;
   onCreate: (name: string, number?: number) => void;
+  bench: ReactNode;
 }) {
   const [nameVal, setNameVal] = useState("");
   const [numVal, setNumVal] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const popRef = useRef<HTMLDivElement>(null);
+  usePopoverFocus(popRef, slot.id, false);
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -537,7 +559,7 @@ function EmptySlotPopover({
         transform: `translate(-50%, ${below ? "0" : "-100%"})`,
       }}
     >
-      <div className="slot-pop glass" onPointerDown={(e) => e.stopPropagation()}>
+      <div ref={popRef} className="slot-pop glass" onPointerDown={(e) => e.stopPropagation()}>
         <div className="slot-pop__row">
           <input
             ref={inputRef}
@@ -574,6 +596,7 @@ function EmptySlotPopover({
             <Icon name="check" />
           </button>
         </div>
+        {bench}
       </div>
     </div>,
     document.body,
@@ -642,4 +665,52 @@ function RoleLabelPopover({
     </div>,
     document.body,
   );
+}
+
+// Slot popover row: put an available player in this slot without dragging
+// (keyboard path; same cascade as a drop from the bench).
+function BenchPicker({ players, onPick }: { players: Player[]; onPick: (playerId: string) => void }) {
+  if (players.length === 0) return null;
+  return (
+    <div className="slot-pop__row">
+      <FmSelect
+        className="slot-pop__bench"
+        ariaLabel="Placer un joueur du vivier"
+        value=""
+        options={[
+          { value: "", label: "Placer un joueur du vivier…" },
+          ...players.map((p) => ({
+            value: p.id,
+            label: `${p.number != null ? `${p.number} · ` : ""}${p.name}${p.position ? ` (${p.position})` : ""}`,
+          })),
+        ]}
+        onChange={(id) => id && onPick(id)}
+      />
+    </div>
+  );
+}
+
+// Slot popovers live in a <body> portal, out of the tab order after their
+// token. When the token was opened from the keyboard (`grab`), move focus into
+// the popover; when it closes with focus inside, hand focus back to the token.
+function usePopoverFocus(ref: React.RefObject<HTMLDivElement | null>, slotId: string, grab: boolean) {
+  useEffect(() => {
+    const token = document.querySelector<HTMLElement>(`.token[data-slot="${slotId}"]`);
+    const el = ref.current;
+    if (grab && token?.matches(":focus-visible")) el?.querySelector<HTMLElement>("input, button")?.focus();
+    let inside = el?.contains(document.activeElement) ?? false;
+    const onIn = () => (inside = true);
+    // relatedTarget null = focus went nowhere, which is also what Chrome
+    // reports when the popover is removed with focus inside: keep the flag.
+    const onOut = (e: FocusEvent) => {
+      if (e.relatedTarget) inside = el?.contains(e.relatedTarget as Node) ?? false;
+    };
+    el?.addEventListener("focusin", onIn);
+    el?.addEventListener("focusout", onOut);
+    return () => {
+      el?.removeEventListener("focusin", onIn);
+      el?.removeEventListener("focusout", onOut);
+      if (inside && token?.isConnected) token.focus();
+    };
+  }, [ref, slotId, grab]);
 }

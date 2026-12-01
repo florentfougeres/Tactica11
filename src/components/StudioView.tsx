@@ -7,6 +7,7 @@ import TeamColorField from "./TeamColorField";
 import Switch from "./Switch";
 import RotatePitchButton from "./RotatePitchButton";
 import Icon from "./Icon";
+import { useToast } from "../hooks/useToast";
 
 interface Props {
   lineup: Lineup;
@@ -64,6 +65,7 @@ function Slider({ label, value, min, max, unit, onChange }: { label: string; val
 }
 
 export default function StudioView({ lineup, phase, project, playerById, settings: st, onPatchSettings: patch, onClose }: Props) {
+  const toast = useToast();
   const title = st.title || project.name;
   const subtitle = st.subtitle || lineup.formation;
   const poster = { lineup, phase, playerById, settings: st, title, subtitle };
@@ -72,7 +74,7 @@ export default function StudioView({ lineup, phase, project, playerById, setting
     try {
       await exportPosterPng(poster, lineup.name);
     } catch {
-      alert("Échec de l'export en image.");
+      toast({ message: "Échec de l'export en image.", tone: "error" });
     }
   };
 

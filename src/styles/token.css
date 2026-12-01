@@ -108,3 +108,12 @@
 .token--empty .token__names {
   display: none;
 }
+
+/* keyboard focus: ring the disc, not the token's square hit box */
+.token:focus-visible {
+  outline: none;
+}
+.token:focus-visible .token__disc {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

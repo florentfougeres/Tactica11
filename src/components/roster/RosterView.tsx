@@ -21,6 +21,7 @@ import {
   displayName,
 } from "./rosterModel";
 import Icon from "../Icon";
+import { useToast } from "../../hooks/useToast";
 
 interface Props {
   players: Player[];
@@ -28,10 +29,10 @@ interface Props {
   onAddPlayer: (name: string) => string;
   onPatchPlayer: (id: string, patch: Partial<Omit<Player, "id">>) => void;
   onSetAttribute: (id: string, attrId: string, value: string | number | null) => void;
-  onRemovePlayer: (id: string) => void;
+  onRemovePlayer: (id: string) => () => void; // returns "restore"
   onAddColumn: (name: string, type: AttrType) => void;
   onRenameColumn: (attrId: string, name: string) => void;
-  onRemoveColumn: (attrId: string) => void;
+  onRemoveColumn: (attrId: string) => () => void; // returns "restore"
   onImportCsv: () => void;
   onImportOfb: () => void;
 }
@@ -66,6 +67,7 @@ export default function RosterView({
   onImportCsv,
   onImportOfb,
 }: Props) {
+  const toast = useToast();
   const [mode, setModeState] = useState<Mode>(loadMode);
   const [query, setQuery] = useState("");
   const [line, setLine] = useState<LineFilter>("all");
@@ -122,16 +124,13 @@ export default function RosterView({
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
 
+  // No confirmation: the toast offers "Annuler" (player and their places in
+  // compos / set pieces come back).
   const remove = (p: Player) => {
-    if (
-      !window.confirm(
-        `Supprimer ${displayName(p)} de l'effectif ? Il sera aussi retiré des compos et des phases arrêtées où il apparaît.`,
-      )
-    )
-      return;
     setNewId(null);
     setSelectedId(null);
-    onRemovePlayer(p.id);
+    const restore = onRemovePlayer(p.id);
+    toast({ message: `${displayName(p)} supprimé de l'effectif.`, action: { label: "Annuler", run: restore } });
   };
 
   return (
@@ -247,7 +246,6 @@ export default function RosterView({
       {columnsOpen && (
         <ColumnsDialog
           attributeDefs={attributeDefs}
-          players={players}
           onAdd={onAddColumn}
           onRename={onRenameColumn}
           onRemove={onRemoveColumn}

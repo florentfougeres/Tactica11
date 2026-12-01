@@ -1,11 +1,6 @@
 /* ---------- CSV import modal ---------- */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  display: grid;
-  place-items: center;
-  padding: 20px;
+/* .modal is a native <dialog> (components/Modal.tsx) in the top layer */
+.modal::backdrop {
   background: rgba(4, 7, 11, 0.6);
   animation: modal-fade 0.15s ease-out;
 }
@@ -15,7 +10,11 @@
   }
 }
 .modal {
-  width: 100%;
+  padding: 0;
+  margin: auto;
+  color: var(--text);
+  animation: modal-fade 0.15s ease-out;
+  width: calc(100% - 40px);
   max-width: 440px;
   max-height: 90vh;
   overflow-y: auto;

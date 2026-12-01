@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { Lineup, Project } from "../types";
 import { buildShareUrl, decodeLineup, takeSharedFromUrl } from "../share";
 import { mergeImportedBundle } from "../storage";
+import { useToast } from "./useToast";
 
 // Share-link handling for the current compo: on mount, merge a compo encoded
 // in the URL (and the players/attribute columns it references) into the
@@ -13,6 +14,7 @@ export function useShareLink(
   setProjects: Dispatch<SetStateAction<Project[]>>,
   reset: (next: Lineup) => void,
 ) {
+  const toast = useToast();
   useEffect(() => {
     const enc = takeSharedFromUrl();
     if (!enc) return;
@@ -30,8 +32,9 @@ export function useShareLink(
   const copyShareLink = async () => {
     try {
       await navigator.clipboard.writeText(buildShareUrl(project, lineup));
+      toast({ message: "Lien copié dans le presse-papiers." });
     } catch {
-      alert("Impossible de copier le lien.");
+      toast({ message: "Impossible de copier le lien.", tone: "error" });
     }
   };
 

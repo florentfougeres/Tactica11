@@ -11,8 +11,7 @@
   margin: 6px auto 0;
   display: grid;
   place-items: center;
-  font-size: 38px;
-  line-height: 1;
+  color: var(--accent);
   border-radius: var(--radius);
   background: rgba(var(--accent-rgb), 0.12);
   border: 1px solid rgba(var(--accent-rgb), 0.28);
@@ -77,4 +76,34 @@
 }
 .onboard__skip {
   color: var(--text-dim);
+}
+
+/* ---------- one-time tip per view (ViewTip) ---------- */
+.view-tip {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 200;
+  width: 320px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-pop);
+  animation: modal-fade 0.2s ease-out;
+}
+/* Séquence: stay clear of the timeline along the bottom */
+.view-tip--sequence {
+  bottom: 160px; /* timeline (~116px) + tool hint line */
+}
+.view-tip__title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.view-tip__body {
+  margin: 0 0 10px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+.view-tip__ok {
+  display: block;
+  margin-left: auto;
 }

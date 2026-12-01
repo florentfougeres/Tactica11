@@ -1,0 +1,61 @@
+/* ---------- toasts (components/Toaster.tsx) ---------- */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 400;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(520px, calc(100vw - 40px));
+  padding: 6px 6px 6px 14px;
+  box-shadow: var(--shadow-pop);
+  animation: toast-in 0.18s ease-out;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast--error {
+  border-color: var(--danger);
+}
+.toast__msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 8px;
+  overflow-wrap: anywhere;
+}
+.toast__action,
+.toast__close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.toast__action {
+  padding: 0 10px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.toast__close {
+  width: 28px;
+  color: var(--text-dim);
+}
+.toast__action:hover,
+.toast__close:hover {
+  background: rgba(var(--overlay-rgb), 0.08);
+}

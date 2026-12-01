@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Phase } from "../../types";
 import FmSelect from "../FmSelect";
+import { useToast } from "../../hooks/useToast";
 import PopMenu from "../PopMenu";
 
 import { type Props } from "./inspector/shared";
@@ -14,6 +15,7 @@ type Tab = "step" | "selection" | "settings";
 
 export default function SequenceInspector(props: Props) {
   const { seq, sequences, selActors, selAnn, actions, onSeqId, onCreated, autoRename, onRenameDone } = props;
+  const toast = useToast();
   const [tab, setTab] = useState<Tab>("step");
   const [renaming, setRenaming] = useState(autoRename);
   const stopRenaming = () => {
@@ -90,10 +92,13 @@ export default function SequenceInspector(props: Props) {
                 type="button"
                 className="seq-menu__item seq-danger"
                 onClick={() => {
-                  if (!confirm(`Supprimer « ${seq.name} » ?`)) return;
                   const rest = sequences.filter((q) => q.id !== seq.id);
-                  actions.deleteSeq(seq.id);
+                  const restore = actions.deleteSeq(seq.id);
                   onSeqId(rest[0]?.id ?? null);
+                  toast({
+                    message: `Séquence « ${seq.name} » supprimée.`,
+                    action: { label: "Annuler", run: () => { restore(); onSeqId(seq.id); } },
+                  });
                 }}
               >
                 Supprimer la séquence

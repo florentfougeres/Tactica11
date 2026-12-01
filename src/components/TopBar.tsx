@@ -109,9 +109,10 @@ export default function TopBar({
         <svg className="brand__mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M8 1.5 13.6 4.75v6.5L8 14.5l-5.6-3.25v-6.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
-        <span className="brand__name">
+        {/* the page's h1: each view then titles its panels with h2 */}
+        <h1 className="brand__name">
           Tactica<span className="brand__accent">11</span>
-        </span>
+        </h1>
       </div>
 
       <div className="topbar__field topbar__field--name">

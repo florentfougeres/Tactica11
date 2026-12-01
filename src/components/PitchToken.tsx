@@ -18,12 +18,20 @@ interface Props {
   selected: boolean;
   onSelect: (slotId: string | null) => void;
   onMove: (slotId: string, pos: { x: number; y: number }) => void;
+  onRemove: (slotId: string) => void; // base: send the starter back to the bench
   onPlayerDrop: (slotId: string, point: { x: number; y: number }) => void;
   onDragActiveChange: (active: boolean) => void;
   onDragMove: (slotId: string, center: { x: number; y: number }) => void;
 }
 
 const clampPct = (v: number) => Math.max(4, Math.min(96, v));
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 
 export default function PitchToken({
   slot,
@@ -39,6 +47,7 @@ export default function PitchToken({
   selected,
   onSelect,
   onMove,
+  onRemove,
   onPlayerDrop,
   onDragActiveChange,
   onDragMove,
@@ -76,6 +85,38 @@ export default function PitchToken({
   const discPrimary = swapLabels ? (number ?? "") : effectiveRole;
   const discSecondary = swapLabels ? effectiveRole : (number ?? null);
 
+  const toggleSelect = () => {
+    // Empty slots are only selectable in base, where they open the quick
+    // "create a player" popover.
+    if (!empty || isBase) onSelect(selected ? null : slot.id);
+  };
+
+  // Keyboard path for every drag: Enter/Space selects (base: opens the slot
+  // popover — swap, bench picker…), arrows nudge the token outside base
+  // (Shift = bigger step), Delete sends the starter back to the bench.
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (frozen) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleSelect();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && isBase && starter) {
+      e.preventDefault();
+      onRemove(slot.id);
+      return;
+    }
+    const arrow = ARROWS[e.key];
+    if (!arrow || isBase || !canDrag) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 5 : 1;
+    // Arrows follow the screen; landscape maps screen x to −pos.y and screen y to pos.x.
+    const [sx, sy] = arrow;
+    const d = orient === "landscape" ? { x: sy, y: -sx } : { x: sx, y: sy };
+    onMove(slot.id, { x: clampPct(pos.x + d.x * step), y: clampPct(pos.y + d.y * step) });
+    onSelect(slot.id);
+  }
+
   function handleDragEnd(_e: unknown, info: PanInfo) {
     endDrag();
     onDragActiveChange(false);
@@ -99,6 +140,16 @@ export default function PitchToken({
         isBase ? "token--base" : ""
       } ${selected ? "token--selected" : ""} role-${slot.role.toLowerCase()}`}
       style={{ x, y, width: TOKEN_SIZE, height: TOKEN_SIZE }}
+      data-slot={slot.id}
+      role="button"
+      tabIndex={frozen || (empty && !isBase) ? -1 : 0}
+      aria-pressed={selected}
+      aria-label={
+        starter
+          ? `${label}, ${effectiveRole}${number != null ? `, numéro ${number}` : ""}${sub ? `, remplaçant ${sub.name}` : ""}`
+          : `Poste ${effectiveRole} vide`
+      }
+      aria-keyshortcuts={isBase ? "Enter Delete" : "Enter ArrowUp ArrowDown ArrowLeft ArrowRight"}
       drag={canDrag}
       dragMomentum={false}
       dragElastic={0.12}
@@ -110,10 +161,9 @@ export default function PitchToken({
         if (moved.current || frozen) return;
         // Click selects (any phase) to reveal the influence heatmap; click the
         // selected token again to clear it. The roster popover stays base-only.
-        // Empty slots are only selectable in base, where clicking one opens the
-        // quick "create a player" popover.
-        if (!empty || isBase) onSelect(selected ? null : slot.id);
+        toggleSelect();
       }}
+      onKeyDown={handleKeyDown}
       onDragStart={() => {
         dragHandlers.onDragStart();
         onDragActiveChange(true);

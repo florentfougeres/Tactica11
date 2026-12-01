@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Modal from "./Modal";
 import type { ImportedPlayer } from "../csv";
 import {
   OFB_SITE,
@@ -161,165 +162,158 @@ export default function OfbImportDialog({ existingNames, onClose, onImport }: Pr
   );
 
   return (
-    <div className="modal-backdrop" onPointerDown={onClose}>
-      <div
-        className="modal modal--wide glass"
-        role="dialog"
-        aria-label="Importer depuis OpenFootballBase"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <header className="modal__header">
-          <h2>Importer depuis OpenFootballBase</h2>
-          <button className="modal__close" onClick={onClose} aria-label="Fermer">
-            <Icon name="close" />
-          </button>
-        </header>
+    <Modal label="Importer depuis OpenFootballBase" className="modal--wide" onClose={onClose}>
+      <header className="modal__header">
+        <h2>Importer depuis OpenFootballBase</h2>
+        <button className="modal__close" onClick={onClose} aria-label="Fermer">
+          <Icon name="close" />
+        </button>
+      </header>
 
-        <div className="modal__body">
-          <div className="ofb__controls">
-            <div className="seg" role="group" aria-label="Type d'import">
-              {(["club", "player"] as Mode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`seg__btn${mode === m ? " is-active" : ""}`}
-                  aria-pressed={mode === m}
-                  onClick={() => {
-                    setMode(m);
-                    setQuery("");
-                    reset();
-                  }}
-                >
-                  {m === "club" ? "Effectif d'un club" : "Chercher des joueurs"}
-                </button>
-              ))}
-            </div>
-            {seasons && seasons.length > 0 && (
-              <FmSelect
-                value={season}
-                options={seasons.map((s) => ({ value: s.label, label: `Saison ${s.label}` }))}
-                onChange={(v) => {
-                  setSeason(v);
-                  setClubs(null);
+      <div className="modal__body">
+        <div className="ofb__controls">
+          <div className="seg" role="group" aria-label="Type d'import">
+            {(["club", "player"] as Mode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`seg__btn${mode === m ? " is-active" : ""}`}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  setQuery("");
                   reset();
                 }}
-                ariaLabel="Saison"
-                className="ofb__season"
-              />
-            )}
+              >
+                {m === "club" ? "Effectif d'un club" : "Chercher des joueurs"}
+              </button>
+            ))}
           </div>
+          {seasons && seasons.length > 0 && (
+            <FmSelect
+              value={season}
+              options={seasons.map((s) => ({ value: s.label, label: `Saison ${s.label}` }))}
+              onChange={(v) => {
+                setSeason(v);
+                setClubs(null);
+                reset();
+              }}
+              ariaLabel="Saison"
+              className="ofb__season"
+            />
+          )}
+        </div>
 
-          {error ? (
-            <div className="ofb__state">
-              <p className="modal__error">{error}</p>
-              <button type="button" className="btn" onClick={retryLoad}>
-                Réessayer
+        {error ? (
+          <div className="ofb__state">
+            <p className="modal__error">{error}</p>
+            <button type="button" className="btn" onClick={retryLoad}>
+              Réessayer
+            </button>
+          </div>
+        ) : loading ? (
+          <p className="modal__hint ofb__state">Chargement des effectifs…</p>
+        ) : club ? (
+          <div className="modal__preview">
+            <div className="pimport__list-head">
+              <button type="button" className="pimport__all" onClick={reset}>
+                ← Autres clubs
+              </button>
+              <button
+                type="button"
+                className="pimport__all"
+                onClick={() =>
+                  setPicked(
+                    count === club.players.length
+                      ? new Map()
+                      : new Map(club.players.map((p) => [rowKey(p), p])),
+                  )
+                }
+              >
+                {count === club.players.length ? "Tout décocher" : "Tout cocher"}
               </button>
             </div>
-          ) : loading ? (
-            <p className="modal__hint ofb__state">Chargement des effectifs…</p>
-          ) : club ? (
-            <div className="modal__preview">
-              <div className="pimport__list-head">
-                <button type="button" className="pimport__all" onClick={reset}>
-                  ← Autres clubs
-                </button>
-                <button
-                  type="button"
-                  className="pimport__all"
-                  onClick={() =>
-                    setPicked(
-                      count === club.players.length
-                        ? new Map()
-                        : new Map(club.players.map((p) => [rowKey(p), p])),
-                    )
-                  }
-                >
-                  {count === club.players.length ? "Tout décocher" : "Tout cocher"}
-                </button>
-              </div>
-              <p className="ofb__club-title">
-                {club.club}
-                <small>
-                  {leagueName(club.competition)} · {club.players.length} joueurs
-                </small>
-              </p>
-              <ul className="ofb__list">{club.players.map((p) => row(p, false))}</ul>
-            </div>
-          ) : (
-            <>
-              <label className="roster-search ofb__search">
-                <Icon name="search" size={14} />
-                <input
-                  type="search"
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={mode === "club" ? "Nom du club ou du championnat" : "Nom du joueur"}
-                  aria-label={mode === "club" ? "Rechercher un club" : "Rechercher un joueur"}
-                />
-              </label>
-
-              {mode === "club" ? (
-                !fold(query) ? (
-                  <p className="modal__hint">
-                    {clubs!.length} clubs pour la saison {season}. Tape le nom d'un club (ex. « Marseille »)
-                    ou d'un championnat (« Ligue 1 »).
-                  </p>
-                ) : clubResults.length === 0 ? (
-                  <p className="modal__hint">Aucun club ne correspond.</p>
-                ) : (
-                  <ul className="ofb__list ofb__clubs">
-                    {clubResults.map((c) => (
-                      <li key={`${c.club}\u0000${c.competition}`}>
-                        <button type="button" className="ofb__club" onClick={() => openClub(c)}>
-                          <span className="ofb__name">
-                            {c.club}
-                            <small>{leagueName(c.competition)}</small>
-                          </span>
-                          <span className="ofb__count">{c.players.length} joueurs</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : fold(query).length < 2 ? (
-                <p className="modal__hint">
-                  Tape au moins deux lettres du nom. Coche les joueurs voulus : la sélection est gardée d'une
-                  recherche à l'autre.
-                </p>
-              ) : playerResults.length === 0 ? (
-                <p className="modal__hint">Aucun joueur trouvé pour la saison {season}.</p>
-              ) : (
-                <ul className="ofb__list">{playerResults.map((p) => row(p, true))}</ul>
-              )}
-            </>
-          )}
-
-          <label className="modal__check">
-            <input type="checkbox" checked={short} onChange={(e) => setShort(e.target.checked)} />
-            Nom de famille uniquement (« Mbappé » plutôt que « Kylian Mbappé »)
-          </label>
-
-          <p className="modal__hint ofb__credit">
-            Effectifs issus de Wikipedia via{" "}
-            <a href={OFB_SITE} target="_blank" rel="noreferrer">
-              OpenFootballBase
-            </a>{" "}
-            (CC BY-SA 4.0). Le poste importé est celui de la ligne (gardien, défenseur central, milieu
-            central, avant-centre) : à affiner dans la fiche.
-          </p>
-
-          <div className="modal__actions">
-            <button className="btn btn--ghost" onClick={onClose}>
-              Annuler
-            </button>
-            <button className="btn btn--primary" disabled={count === 0} onClick={confirm}>
-              Importer {count} joueur{count > 1 ? "s" : ""}
-            </button>
+            <p className="ofb__club-title">
+              {club.club}
+              <small>
+                {leagueName(club.competition)} · {club.players.length} joueurs
+              </small>
+            </p>
+            <ul className="ofb__list">{club.players.map((p) => row(p, false))}</ul>
           </div>
+        ) : (
+          <>
+            <label className="roster-search ofb__search">
+              <Icon name="search" size={14} />
+              <input
+                type="search"
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={mode === "club" ? "Nom du club ou du championnat" : "Nom du joueur"}
+                aria-label={mode === "club" ? "Rechercher un club" : "Rechercher un joueur"}
+              />
+            </label>
+
+            {mode === "club" ? (
+              !fold(query) ? (
+                <p className="modal__hint">
+                  {clubs!.length} clubs pour la saison {season}. Tape le nom d'un club (ex. « Marseille »)
+                  ou d'un championnat (« Ligue 1 »).
+                </p>
+              ) : clubResults.length === 0 ? (
+                <p className="modal__hint">Aucun club ne correspond.</p>
+              ) : (
+                <ul className="ofb__list ofb__clubs">
+                  {clubResults.map((c) => (
+                    <li key={`${c.club}\u0000${c.competition}`}>
+                      <button type="button" className="ofb__club" onClick={() => openClub(c)}>
+                        <span className="ofb__name">
+                          {c.club}
+                          <small>{leagueName(c.competition)}</small>
+                        </span>
+                        <span className="ofb__count">{c.players.length} joueurs</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : fold(query).length < 2 ? (
+              <p className="modal__hint">
+                Tape au moins deux lettres du nom. Coche les joueurs voulus : la sélection est gardée d'une
+                recherche à l'autre.
+              </p>
+            ) : playerResults.length === 0 ? (
+              <p className="modal__hint">Aucun joueur trouvé pour la saison {season}.</p>
+            ) : (
+              <ul className="ofb__list">{playerResults.map((p) => row(p, true))}</ul>
+            )}
+          </>
+        )}
+
+        <label className="modal__check">
+          <input type="checkbox" checked={short} onChange={(e) => setShort(e.target.checked)} />
+          Nom de famille uniquement (« Mbappé » plutôt que « Kylian Mbappé »)
+        </label>
+
+        <p className="modal__hint ofb__credit">
+          Effectifs issus de Wikipedia via{" "}
+          <a href={OFB_SITE} target="_blank" rel="noreferrer">
+            OpenFootballBase
+          </a>{" "}
+          (CC BY-SA 4.0). Le poste importé est celui de la ligne (gardien, défenseur central, milieu
+          central, avant-centre) : à affiner dans la fiche.
+        </p>
+
+        <div className="modal__actions">
+          <button className="btn btn--ghost" onClick={onClose}>
+            Annuler
+          </button>
+          <button className="btn btn--primary" disabled={count === 0} onClick={confirm}>
+            Importer {count} joueur{count > 1 ? "s" : ""}
+          </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

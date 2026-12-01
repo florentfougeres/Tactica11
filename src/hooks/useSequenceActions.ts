@@ -47,11 +47,26 @@ export function useSequenceActions(lineup: Lineup, setLineup: SetLineup) {
     return copy.id;
   };
 
-  const deleteSeq = (id: string) =>
-    setLineup((l) => ({
-      ...l,
-      sequences: (l.sequences ?? []).filter((q) => q.id !== id),
-    }));
+  // Returns a restore function (the deletion toast's "Annuler").
+  const deleteSeq = (id: string): (() => void) => {
+    let removed: { seq: Sequence; index: number } | null = null;
+    setLineup((l) => {
+      const index = (l.sequences ?? []).findIndex((q) => q.id === id);
+      if (index >= 0) removed = { seq: l.sequences![index], index };
+      return { ...l, sequences: (l.sequences ?? []).filter((q) => q.id !== id) };
+    });
+    return () => {
+      const back = removed;
+      if (!back) return;
+      setLineup((l) => {
+        const seqs = l.sequences ?? [];
+        if (seqs.some((q) => q.id === id)) return l;
+        const sequences = [...seqs];
+        sequences.splice(Math.min(back.index, sequences.length), 0, back.seq);
+        return { ...l, sequences };
+      });
+    };
+  };
 
   const patchSeq = (id: string, patch: Partial<Sequence>) =>
     update(id, (q) => ({ ...q, ...patch }));

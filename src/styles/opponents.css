@@ -162,6 +162,8 @@
 }
 .slot-pop__btn {
   flex: 0 0 auto;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   border-radius: var(--radius);
@@ -202,3 +204,9 @@
   font-weight: 600;
 }
 
+
+/* slot popover: "place a bench player" picker (no-drag path) */
+.slot-pop__bench {
+  flex: 1 1 auto;
+  min-width: 0;
+}

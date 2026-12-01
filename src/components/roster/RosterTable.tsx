@@ -36,6 +36,12 @@ export default function RosterTable({
     </th>
   );
 
+  // Optional columns only show once at least one player has a value: a
+  // column of "–" is noise. (Values are added from the fiche or "Infos".)
+  const showStatus = players.some((p) => p.status && p.status !== "available");
+  const showFoot = players.some((p) => p.foot);
+  const attrs = attributeDefs.filter((a) => players.some((p) => p.attributes?.[a.id] != null && p.attributes[a.id] !== ""));
+
   const move = (from: number, delta: number) => {
     const next = players[from + delta];
     if (!next) return;
@@ -51,9 +57,9 @@ export default function RosterTable({
             {head("number", "#", "roster-table__num")}
             {head("name", "Nom")}
             {head("position", "Poste")}
-            {head("status", "Statut")}
-            <th className="roster-table__plain">Pied</th>
-            {attributeDefs.map((a) => (
+            {showStatus && head("status", "Statut")}
+            {showFoot && <th className="roster-table__plain">Pied</th>}
+            {attrs.map((a) => (
               <Fragment key={a.id}>{head(a.id, a.name)}</Fragment>
             ))}
           </tr>
@@ -87,11 +93,13 @@ export default function RosterTable({
                 </td>
                 <td className="roster-table__name">{displayName(p)}</td>
                 <td title={pos?.label}>{pos ? pos.code : <span className="roster-dim">–</span>}</td>
-                <td>
-                  <StatusBadge player={p} />
-                </td>
-                <td>{p.foot ? FOOT_LABEL[p.foot] : <span className="roster-dim">–</span>}</td>
-                {attributeDefs.map((a) => (
+                {showStatus && (
+                  <td>
+                    <StatusBadge player={p} />
+                  </td>
+                )}
+                {showFoot && <td>{p.foot ? FOOT_LABEL[p.foot] : <span className="roster-dim">–</span>}</td>}
+                {attrs.map((a) => (
                   <td key={a.id} className={a.type === "number" ? "roster-table__numeric" : undefined}>
                     {p.attributes?.[a.id] ?? <span className="roster-dim">–</span>}
                   </td>

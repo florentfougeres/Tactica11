@@ -21,7 +21,8 @@ interface Props<V extends string> {
 // Dropdown with the same look as the formation picker ("Système", .fmselect),
 // for places where a native <select> would clash with the app. The menu is
 // portalled to <body> with fixed positioning so scrolling side panels
-// (overflow: auto) can't clip it.
+// (overflow: auto) can't clip it — or into the open modal, outside of
+// which everything is inert.
 export default function FmSelect<V extends string>({
   value,
   options,
@@ -31,7 +32,7 @@ export default function FmSelect<V extends string>({
   className = "",
 }: Props<V>) {
   const [open, setOpen] = useState(false);
-  const [rect, setRect] = useState<{ left: number; top: number; width: number; maxH: number; up: boolean } | null>(null);
+  const [rect, setRect] = useState<{ left: number; top: number; width: number; maxH: number; up: boolean; root: Element } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const current = options.find((o) => o.value === value);
@@ -49,14 +50,40 @@ export default function FmSelect<V extends string>({
       width: r.width,
       maxH: Math.max(140, Math.min(360, up ? above : below)),
       up,
+      // inside an open modal <dialog> the rest of the page is inert
+      root: btnRef.current.closest("dialog[open]") ?? document.body,
     });
   }, [open]);
 
   // Close on outside click, Escape, scroll or resize; keep the active option in view.
   useDismiss(open, () => setOpen(false), [btnRef, menuRef], { floating: true });
+  // Like a native select: the open menu takes focus (on the current option),
+  // arrows walk the options, and closing hands focus back to the button.
   useEffect(() => {
-    if (open) menuRef.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
+    if (!open || !rect) return;
+    const menu = menuRef.current;
+    const opt = menu?.querySelector<HTMLElement>(".is-active") ?? menu?.querySelector<HTMLElement>("button");
+    opt?.scrollIntoView({ block: "nearest" });
+    opt?.focus({ preventScroll: true });
+    const btn = btnRef.current;
+    return () => {
+      if (!document.activeElement || document.activeElement === document.body || menu?.contains(document.activeElement)) btn?.focus();
+    };
   }, [open, rect]);
+
+  function onMenuKey(e: React.KeyboardEvent) {
+    const opts = [...(menuRef.current?.querySelectorAll<HTMLElement>("button[role=option]") ?? [])];
+    const i = opts.indexOf(document.activeElement as HTMLElement);
+    const go = (n: number) => {
+      e.preventDefault();
+      opts[Math.max(0, Math.min(opts.length - 1, n))]?.focus();
+    };
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(opts.length - 1);
+    else if (e.key === "Tab") setOpen(false);
+  }
 
   return (
     <div className={`fmselect fmselect--block ${className}`}>
@@ -65,6 +92,12 @@ export default function FmSelect<V extends string>({
         type="button"
         className="fmselect__btn"
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -83,6 +116,7 @@ export default function FmSelect<V extends string>({
             className="fmselect__menu fmselect__menu--floating"
             role="listbox"
             aria-label={ariaLabel}
+            onKeyDown={onMenuKey}
             style={{
               left: rect.left,
               width: rect.width,
@@ -110,7 +144,7 @@ export default function FmSelect<V extends string>({
               </li>
             ))}
           </ul>,
-          document.body,
+          rect.root,
         )}
     </div>
   );
