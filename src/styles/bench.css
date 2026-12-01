@@ -162,7 +162,9 @@
   gap: 10px;
   padding: 8px 12px 8px 8px;
   border-radius: var(--radius-sm);
-  background: rgba(13, 18, 26, 0.96);
+  /* themed surface: a fixed dark fill left var(--text) black-on-black in light */
+  background: rgba(var(--menu-bg-rgb), 0.96);
+  color: var(--text);
   border: 1px solid var(--accent);
   box-shadow: var(--shadow-pop);
   pointer-events: none;
